@@ -2,6 +2,47 @@ import { json, readBody, getUser, countAttempts, addAttempt, purgeOldAttempts } 
 
 const SHIPPING = 50, FREE_OVER = 1000, MAX_QTY = 20, MAX_LINES = 20;
 
+async function sendNewOrderEmail(env, payload) {
+  if (!env.RESEND_API_KEY || !env.ADMIN_EMAIL) return;
+
+  const from = env.FROM_EMAIL || "onboarding@resend.dev";
+  const itemsLines = payload.items
+    .map((it) => `- ${it.name} × ${it.qty} (${it.price} ج.م للقطعة)`)
+    .join("\n");
+
+  const text = [
+    `تم تأكيد طلب جديد رقم #${payload.orderId}`,
+    `العميل: ${payload.name}`,
+    `الهاتف: ${payload.phone}`,
+    `العنوان: ${payload.address}`,
+    `المجموع الفرعي: ${payload.subtotal} ج.م`,
+    `الشحن: ${payload.shipping} ج.م`,
+    `الإجمالي النهائي: ${payload.total} ج.م`,
+    "",
+    "المنتجات:",
+    itemsLines,
+  ].join("\n");
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [env.ADMIN_EMAIL],
+      subject: `طلب جديد #${payload.orderId} - ${payload.name} (${payload.total} ج.م)`,
+      text,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    console.error("Resend email error:", res.status, errBody);
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const user = await getUser(env, request);
@@ -61,6 +102,21 @@ export async function onRequestPost({ request, env }) {
       ).bind(orderId, it.id, it.name, it.price, it.qty).run();
     }
     await addAttempt(env, rateKey);
+
+    try {
+      await sendNewOrderEmail(env, {
+        orderId,
+        name,
+        phone,
+        address,
+        subtotal,
+        shipping,
+        total,
+        items,
+      });
+    } catch (emailErr) {
+      console.error("Order email notification failed:", emailErr);
+    }
 
     return json({ ok: true, id: orderId, total }, 200);
   } catch (e) {
