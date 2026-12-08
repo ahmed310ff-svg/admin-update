@@ -102,6 +102,9 @@ select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;backg
 .guard{display:flex;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:20px}
 /* Keep hidden elements out of the layout, including the admin guard. */
 [hidden]{display:none !important}
+.thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;vertical-align:middle;margin-inline-end:8px;background:var(--card-2)}
+.thumb-e{display:inline-grid;place-items:center;font-size:22px}
+.pcell{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -162,6 +165,8 @@ select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;backg
       <div class="panel">
         <div class="toolbar">
           <button class="btn brand" id="newProductBtn" type="button">+ إضافة منتج</button>
+          <button class="btn" id="importCatalogBtn" type="button">📦 استيراد المنتجات الجاهزة</button>
+          <span class="msg" id="importMsg"></span>
         </div>
         <div id="productForm" class="panel" hidden style="background:var(--bg-2)">
           <h2 id="productFormTitle">منتج جديد</h2>
@@ -199,10 +204,14 @@ select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;backg
   </main>
 </div>
 
+<script src="/catalog.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const money = n => (n || 0).toLocaleString("ar-EG") + " ج.م";
 const dt = ms => new Date(ms).toLocaleString("ar-EG", {dateStyle:"medium", timeStyle:"short"});
+
+// تأمين أي نص جاي من المستخدمين قبل ما يتعرض في الصفحة
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const STATUS_LABEL = {pending:"قيد المراجعة", processing:"قيد التجهيز", shipped:"تم الشحن", delivered:"تم التسليم", cancelled:"ملغي"};
 
@@ -229,11 +238,11 @@ async function loadOverview(){
   ].map(([l,v]) => '<div class="card"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("");
 
   $("topTable").querySelector("tbody").innerHTML = (data.top_products || []).map(p =>
-    "<tr><td>"+(p.name||"—")+"</td><td>"+p.qty+"</td><td>"+money(p.revenue)+"</td></tr>"
+    "<tr><td>"+esc(p.name||"—")+"</td><td>"+p.qty+"</td><td>"+money(p.revenue)+"</td></tr>"
   ).join("") || '<tr><td colspan="3" class="empty">لسه مفيش طلبات</td></tr>';
 
   $("statusTable").querySelector("tbody").innerHTML = (data.by_status || []).map(s =>
-    "<tr><td><span class='badge st-"+s.status+"'>"+(STATUS_LABEL[s.status]||s.status)+"</span></td><td>"+s.n+"</td></tr>"
+    "<tr><td><span class='badge st-"+esc(s.status)+"'>"+esc(STATUS_LABEL[s.status]||s.status)+"</span></td><td>"+s.n+"</td></tr>"
   ).join("") || '<tr><td colspan="2" class="empty">لسه مفيش طلبات</td></tr>';
 }
 
@@ -249,14 +258,14 @@ async function loadOrders(){
   body.innerHTML = data.orders.map(o => {
     const opts = Object.keys(STATUS_LABEL).map(s =>
       "<option value='"+s+"'"+(s===o.status?" selected":"")+">"+STATUS_LABEL[s]+"</option>").join("");
-    return "<tr data-id='"+o.id+"'>"
-      + "<td>#"+o.id+"</td>"
-      + "<td>"+o.customer_name+"<div class='mut'>"+(o.user_id||"")+"</div></td>"
-      + "<td>"+o.phone+"</td>"
+    return "<tr data-id='"+esc(o.id)+"'>"
+      + "<td>#"+esc(o.id)+"</td>"
+      + "<td>"+esc(o.customer_name)+"<div class='mut'>"+esc(o.user_id||"")+"</div></td>"
+      + "<td>"+esc(o.phone)+"</td>"
       + "<td>"+money(o.total)+"</td>"
-      + "<td><select class='st' data-id='"+o.id+"'>"+opts+"</select></td>"
+      + "<td><select class='st' data-id='"+esc(o.id)+"'>"+opts+"</select></td>"
       + "<td class='mut'>"+dt(o.created_at)+"</td>"
-      + "<td><button class='btn ghost details-btn' data-id='"+o.id+"'>التفاصيل</button></td>"
+      + "<td><button class='btn ghost details-btn' data-id='"+esc(o.id)+"'>التفاصيل</button></td>"
       + "</tr>";
   }).join("");
 
@@ -280,8 +289,8 @@ async function loadOrders(){
       const tr = document.createElement("tr");
       tr.className = "details-row";
       tr.dataset.for = id;
-      const items = data.items.map(it => it.name+" × "+it.qty+" = "+money(it.price*it.qty)).join("<br>");
-      tr.innerHTML = "<td colspan='7'><b>العنوان:</b> "+data.order.address+"<br><b>الأصناف:</b><br>"+items+"</td>";
+      const items = data.items.map(it => esc(it.name)+" × "+esc(it.qty)+" = "+money(it.price*it.qty)).join("<br>");
+      tr.innerHTML = "<td colspan='7'><b>العنوان:</b> "+esc(data.order.address)+"<br><b>الأصناف:</b><br>"+items+"</td>";
       btn.closest("tr").after(tr);
     };
   });
@@ -307,10 +316,10 @@ async function loadProducts(){
   productsCache = data.products;
   $("productsBody").innerHTML = productsCache.map(p =>
     "<tr>"
-    + "<td>"+p.emoji+" "+p.name_ar+"<div class='mut'>"+p.name_en+"</div></td>"
-    + "<td>"+p.category+"</td>"
+    + "<td><div class='pcell'>"+thumbHtml(p)+"<div>"+esc(p.name_ar)+"<div class='mut'>"+esc(p.name_en)+"</div></div></div></td>"
+    + "<td>"+esc(p.category)+"</td>"
     + "<td>"+money(p.price)+"</td>"
-    + "<td>"+p.discount+"%</td>"
+    + "<td>"+esc(p.discount)+"%</td>"
     + "<td>"+(p.active ? "✅" : "❌")+"</td>"
     + "<td class='row-actions'>"
       + "<button class='btn ghost edit-p' data-id='"+p.id+"'>تعديل</button>"
@@ -379,6 +388,37 @@ $("saveProductBtn").onclick = async () => {
   loadProducts();
 };
 
+function thumbHtml(p){
+  const img = typeof findProductImage === "function" ? findProductImage(p.name_en, p.name_ar, p.image || p.img) : "";
+  if(img) return "<img class='thumb' loading='lazy' alt='' src='"+esc(img)+"'>";
+  return "<span class='thumb thumb-e'>"+esc(p.emoji || "🛍️")+"</span>";
+}
+
+// استيراد المنتجات الجاهزة من catalog.js (بيتخطى أي منتج موجود بنفس الاسم الإنجليزي)
+$("importCatalogBtn").onclick = async () => {
+  const msg = $("importMsg");
+  if(!window.CATALOG || !CATALOG.length){ msg.className = "msg err"; msg.textContent = "ملف catalog.js مش متحمّل."; return; }
+  const cur = await api("/api/admin/products");
+  if(!cur.ok || !cur.data || !cur.data.ok){ msg.className = "msg err"; msg.textContent = "مقدرتش أجيب المنتجات الحالية."; return; }
+  const have = new Set((cur.data.products || []).map(p => String(p.name_en || "").trim().toLowerCase()));
+  const todo = CATALOG.filter(x => !have.has(x.en.trim().toLowerCase()));
+  if(!todo.length){ msg.className = "msg ok"; msg.textContent = "كل المنتجات الجاهزة موجودة بالفعل."; return; }
+  if(!confirm("هيتضاف "+todo.length+" منتج جديد. تكمل؟")) return;
+  const btn = $("importCatalogBtn"); btn.disabled = true;
+  let added = 0, failed = 0;
+  for(const x of todo){
+    msg.className = "msg"; msg.textContent = "جاري الإضافة... "+(added+failed+1)+" / "+todo.length;
+    const r = await api("/api/admin/products", {method:"POST", body: JSON.stringify({
+      name_ar:x.ar, name_en:x.en, category:x.c, price:x.p, discount:x.d, emoji:x.e, bg_color:x.bg
+    })});
+    if(r.ok && r.data && r.data.ok) added++; else failed++;
+  }
+  btn.disabled = false;
+  msg.className = failed ? "msg err" : "msg ok";
+  msg.textContent = "تم إضافة "+added+" منتج" + (failed ? " — وفشل "+failed+"." : ".");
+  loadProducts();
+};
+
 // ---------- المستخدمين ----------
 async function loadUsers(){
   const {ok, data} = await api("/api/admin/users");
@@ -386,7 +426,7 @@ async function loadUsers(){
   $("usersBody").innerHTML = data.users.map(u => {
     const isMe = ME && ME.id === u.id;
     return "<tr>"
-      + "<td>"+u.id+(isMe?" <span class='mut'>(أنت)</span>":"")+"</td>"
+      + "<td>"+esc(u.id)+(isMe?" <span class='mut'>(أنت)</span>":"")+"</td>"
       + "<td class='mut'>"+dt(u.created_at)+"</td>"
       + "<td>"+u.orders_count+"</td>"
       + "<td>"+money(u.total_spent)+"</td>"
