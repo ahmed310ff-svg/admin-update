@@ -180,6 +180,10 @@ header{
   pointer-events:none;
 }
 .p:hover .pic::before{ transform:translateX(60%); }
+.pic.noimg{ background:linear-gradient(135deg, var(--tint,#e8e1d8), color-mix(in srgb, var(--tint,#e8e1d8) 55%, #fff)); }
+.pic.noimg::after{ background:none; }
+.pic.noimg .big-e{ position:absolute; inset:0; display:grid; place-items:center; font-size:64px; z-index:1; }
+.pic.noimg .emoji-badge{ display:none; }
 .badge{
   position:absolute; top:10px; inset-inline-start:10px; z-index:2;
   background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink);
@@ -351,47 +355,18 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
   </div>
 </aside>
 
+<script src="/catalog.js"></script>
 <script>
 const WHATSAPP = "201064305933";
 const SHIPPING = 50, FREE_OVER = 1000, MAX_QTY = 20;
 const CART_KEY = "demo_store_cart_v1";
 const CUST_KEY = "demo_store_customer_v1";
 
-const CATEGORY_IMGS = {
-  clothes:[
-    "https://images.unsplash.com/photo-1616006897093-5e4635c0de35?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1766079234360-cb31e05da1c5?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1716951884284-4d138f2c42b2?w=700&q=80&auto=format&fit=crop"
-  ],
-  electronics:[
-    "https://images.unsplash.com/photo-1553774661-0651f14b2da4?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1528017486352-b49206ec821b?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1556196148-1fb724238998?w=700&q=80&auto=format&fit=crop"
-  ],
-  home:[
-    "https://images.unsplash.com/photo-1532204182725-d0f67855ac87?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1631125915973-e0d155a14e4e?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1630406863872-cc385078a650?w=700&q=80&auto=format&fit=crop"
-  ],
-  acc:[
-    "https://images.unsplash.com/photo-1610888968213-4f6d2c068108?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1551816230-ef5deaed4a26?w=700&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1655727010014-c2d05de8acea?w=700&q=80&auto=format&fit=crop"
-  ]
-};
-const DEFAULT_IMGS = CATEGORY_IMGS.clothes;
-
-function hashStr(s){
-  s = String(s || "");
-  let h = 0;
-  for(let i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) >>> 0; }
-  return h;
-}
+// صورة كل منتج بتيجي من catalog.js (صورة مخصوصة حسب اسم المنتج).
+// لو المنتج ملوش صورة مناسبة بيظهر الإيموجي بتاعه بدل صورة مش شبهه.
 function productImage(p){
-  const key = String(p.c || "").trim().toLowerCase();
-  const list = CATEGORY_IMGS[key] || DEFAULT_IMGS;
-  const idx = hashStr(p.id != null ? p.id : (p.en || p.ar)) % list.length;
-  return list[idx];
+  if(typeof window.findProductImage !== "function") return "";
+  return window.findProductImage(p.en, p.ar, p.img || p.image);
 }
 
 const T = {
@@ -550,15 +525,28 @@ function renderGrid(){
     const d = document.createElement("div"); d.className = "p";
     d.innerHTML = '<div class="pic"><span class="badge"></span><span class="emoji-badge"></span></div><div class="pb"><div class="pn"></div><div class="pc"></div><div class="pr"></div><button class="buy" type="button"></button></div>';
     const pic = d.querySelector(".pic");
-    pic.style.backgroundImage = "url('" + productImage(p) + "')";
+    const img = productImage(p);
     pic.style.setProperty("--tint", p.bg || "#0e1b33");
+    if(img){
+      pic.style.backgroundImage = "url('" + img + "')";
+      pic.setAttribute("role", "img");
+      pic.setAttribute("aria-label", nm(p));
+    } else {
+      pic.classList.add("noimg");
+      const big = document.createElement("span"); big.className = "big-e"; big.textContent = p.e;
+      pic.appendChild(big);
+    }
     pic.querySelector(".emoji-badge").textContent = p.e;
-    d.querySelector(".badge").textContent = t("off")(p.d);
+    const disc = Number(p.d) || 0;
+    const badge = d.querySelector(".badge");
+    if(disc > 0) badge.textContent = t("off")(disc); else badge.remove();
     d.querySelector(".pn").textContent = nm(p);
     d.querySelector(".pc").textContent = catLabel(p.c);
     const pr = d.querySelector(".pr"); pr.textContent = money(p.p);
-    const oldPrice = Math.round(p.p / (1 - p.d/100));
-    const o = document.createElement("span"); o.className = "old"; o.textContent = money(oldPrice); pr.appendChild(o);
+    if(disc > 0 && disc < 100){
+      const oldPrice = Math.round(p.p / (1 - disc/100));
+      const o = document.createElement("span"); o.className = "old"; o.textContent = money(oldPrice); pr.appendChild(o);
+    }
     const b = d.querySelector(".buy"); b.textContent = t("buy");
     b.onclick = e => {
       lastOrderId = "";
