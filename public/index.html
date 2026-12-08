@@ -164,14 +164,14 @@ header{
 }
 .p:hover{box-shadow:var(--sh-lg)}
 .pic{
-  position:relative; height:170px; background-size:cover; background-position:center;
+  position:relative; height:200px; background-size:cover; background-position:center;
   background-color:var(--card-2); overflow:hidden;
   transition:background-size .45s cubic-bezier(.2,.8,.2,1);
 }
 .p:hover .pic{ background-size:116%; }
 .pic::after{
   content:""; position:absolute; inset:0;
-  background:linear-gradient(180deg, color-mix(in srgb, var(--tint,#0e1b33) 28%, transparent) 0%, rgba(10,12,18,.55) 100%);
+  background:linear-gradient(180deg, transparent 70%, rgba(10,12,18,.18) 100%);
 }
 .pic::before{
   content:""; position:absolute; inset:-40% -10%; z-index:1;
@@ -183,7 +183,6 @@ header{
 .pic.noimg{ background:linear-gradient(135deg, var(--tint,#e8e1d8), color-mix(in srgb, var(--tint,#e8e1d8) 55%, #fff)); }
 .pic.noimg::after{ background:none; }
 .pic.noimg .big-e{ position:absolute; inset:0; display:grid; place-items:center; font-size:64px; z-index:1; }
-.pic.noimg .emoji-badge{ display:none; }
 .badge{
   position:absolute; top:10px; inset-inline-start:10px; z-index:2;
   background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink);
@@ -523,7 +522,7 @@ function renderGrid(){
   }
   list.forEach(p => {
     const d = document.createElement("div"); d.className = "p";
-    d.innerHTML = '<div class="pic"><span class="badge"></span><span class="emoji-badge"></span></div><div class="pb"><div class="pn"></div><div class="pc"></div><div class="pr"></div><button class="buy" type="button"></button></div>';
+    d.innerHTML = '<div class="pic"><span class="badge"></span></div><div class="pb"><div class="pn"></div><div class="pc"></div><div class="pr"></div><button class="buy" type="button"></button></div>';
     const pic = d.querySelector(".pic");
     const img = productImage(p);
     pic.style.setProperty("--tint", p.bg || "#0e1b33");
@@ -536,7 +535,6 @@ function renderGrid(){
       const big = document.createElement("span"); big.className = "big-e"; big.textContent = p.e;
       pic.appendChild(big);
     }
-    pic.querySelector(".emoji-badge").textContent = p.e;
     const disc = Number(p.d) || 0;
     const badge = d.querySelector(".badge");
     if(disc > 0) badge.textContent = t("off")(disc); else badge.remove();
