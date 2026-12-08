@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1b33">
-<title>طلبات المتجر</title>
+<title>طلبات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -62,6 +62,9 @@ header{
 }
 .logo{font-size:21px; font-weight:800; color:var(--navy); white-space:nowrap; letter-spacing:.2px}
 @media(prefers-color-scheme:dark){.logo{color:var(--gold-2)}}
+.brandbox{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.tagline{font-size:11px;color:var(--mute);font-weight:600;white-space:nowrap}
+@media(max-width:420px){.tagline{font-size:9.5px}}
 .search{
   flex:1; min-width:0; padding:12px 18px;
   border:1px solid var(--line); border-radius:999px; background:var(--card);
@@ -289,7 +292,7 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
 </head>
 <body>
 <header>
-  <div class="logo" data-i="logo"></div>
+  <div class="brandbox"><div class="logo" data-i="logo"></div><div class="tagline" data-i="tagline"></div></div>
   <input class="search" id="q" type="search" maxlength="80" aria-label="search" enterkeyhint="search">
   <button class="cartbtn" id="openCart" type="button" data-i="cartBtn"></button>
   <button class="langbtn" id="lang" type="button">EN</button>
@@ -370,7 +373,7 @@ function productImage(p){
 
 const T = {
   ar:{
-    title:"طلبات المتجر",logo:"🛍️ طلبات المتجر",ph:"ابحث عن منتج",cartBtn:"مشترياتك",
+    title:"طلبات",logo:"🛍️ طلبات",tagline:"اطلب دلوقتي وادفع لما توصلك",ph:"ابحث عن منتج",cartBtn:"مشترياتك",
     h1:"منتجات مميزة بأسعار مناسبة",hp:"اشترِ دلوقتي وادفع عند الاستلام. شحن مجاني فوق 1000 ج.م.",shop:"تسوّق الآن",
     f1:"🚚 شحن سريع",f2:"💵 الدفع عند الاستلام",f3:"↩️ استرجاع خلال 14 يوم",all:"الكل",buy:"اطلب دلوقتي",off:d=>"خصم "+d+"%",none:"مفيش منتجات بالاسم ده. جرّب كلمة تانية.",
     dtitle:"إتمام الشراء",empty:"اختر منتج من القائمة.",sub:"المنتجات",ship:"الشحن",free:"مجاني",left:n=>"فاضل "+n+" وتاخد شحن مجاني",total:"الإجمالي",cur:"ج.م",
@@ -385,7 +388,7 @@ const T = {
     done:id=>"تم استلام طلبك (#"+id+"). هنتواصل معاك على الموبايل لتأكيد الشحن.",loc:"ar-EG"
   },
   en:{
-    title:"Demo Store",logo:"🛍️ Demo Store",ph:"Search products",cartBtn:"Cart",
+    title:"Talabat",logo:"🛍️ Talabat",tagline:"Order now, pay on delivery",ph:"Search products",cartBtn:"Cart",
     h1:"Great products at fair prices",hp:"Buy now and pay on delivery. Free shipping over 1,000 EGP.",shop:"Shop now",
     f1:"🚚 Fast shipping",f2:"💵 Cash on delivery",f3:"↩️ 14-day returns",all:"All",buy:"Add to cart",off:d=>d+"% off",none:"No products match. Try another word.",
     dtitle:"Checkout",empty:"Pick a product from the list.",sub:"Items",ship:"Shipping",free:"Free",left:n=>n+" more for free shipping",total:"Total",cur:"EGP",
