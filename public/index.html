@@ -48,6 +48,7 @@ header{
   cursor:pointer; white-space:nowrap; font-size:14px;
 }
 .cartbtn{background:var(--brand); color:var(--brand-ink)}
+.adminbtn{background:var(--sun); color:#1f1b18}
 .hero{margin:14px auto 0; max-width:1100px; padding:0 12px}
 .banner{
   border-radius:20px; padding:28px 22px;
@@ -185,6 +186,8 @@ label{display:block; font-size:13px; margin:10px 0 3px; color:var(--mute)}
   <input class="search" id="q" type="search" maxlength="80" aria-label="search" enterkeyhint="search">
   <button class="cartbtn" id="openCart" type="button" data-i="cartBtn"></button>
   <button class="langbtn" id="lang" type="button">EN</button>
+  <button class="langbtn adminbtn" id="adminLink" type="button" hidden>لوحة التحكم</button>
+  <button class="langbtn" id="logout" type="button" hidden>خروج</button>
 </header>
 
 <section class="hero">
@@ -237,8 +240,6 @@ label{display:block; font-size:13px; margin:10px 0 3px; color:var(--mute)}
 </aside>
 
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDJRQf1Rp_m7WMSO2uO-vOCItzw872q3Xw70SxJPBweqAznzxl_8CznC_NZYMjDpcxMg/exec";
-const SECRET = "X9kP2mR7vL4qW8nJ3tY6bH1cF5zA0dS"; // نفس القيمة الموجودة في السكربت
 const WHATSAPP = "201064305933";
 const SHIPPING = 50, FREE_OVER = 1000, MAX_QTY = 20;
 const CART_KEY = "demo_store_cart_v1";
@@ -258,7 +259,7 @@ const T = {
     unavail:"أحد المنتجات في السلة غير متاح حاليًا.",
     maxQty:"الحد الأقصى لكل منتج هو "+MAX_QTY+" قطعة.",
     fail:"حصلت مشكلة في الإرسال. جرّب تاني أو ابعت الطلب عبر واتساب.",
-    done:id=>"تم استلام طلبك ("+id+"). هنتواصل معاك على الموبايل لتأكيد الشحن.",loc:"ar-EG"
+    done:id=>"تم استلام طلبك (#"+id+"). هنتواصل معاك على الموبايل لتأكيد الشحن.",loc:"ar-EG"
   },
   en:{
     title:"Demo Store",logo:"🛍️ Demo Store",ph:"Search products",cartBtn:"Cart",
@@ -273,26 +274,14 @@ const T = {
     unavail:"One of the items in your cart is currently unavailable.",
     maxQty:"Maximum quantity per item is "+MAX_QTY+".",
     fail:"Something went wrong. Try again or send the order on WhatsApp.",
-    done:id=>"Order received ("+id+"). We'll call you to confirm delivery.",loc:"en-US"
+    done:id=>"Order received (#"+id+"). We'll call you to confirm delivery.",loc:"en-US"
   }
 };
 
 const CATS = {clothes:{ar:"ملابس",en:"Clothing"},electronics:{ar:"إلكترونيات",en:"Electronics"},home:{ar:"المنزل",en:"Home"},acc:{ar:"إكسسوارات",en:"Accessories"}};
+const catLabel = (c) => (CATS[c] ? CATS[c][lang] : c);
 
-const PRODUCTS = [
- {id:1,ar:"تيشيرت قطن",en:"Cotton T-shirt",c:"clothes",p:250,d:20,e:"👕",bg:"#bbf7d0"},
- {id:2,ar:"جاكيت شتوي",en:"Winter jacket",c:"clothes",p:780,d:15,e:"🧥",bg:"#fde68a"},
- {id:3,ar:"حذاء رياضي",en:"Sneakers",c:"clothes",p:650,d:10,e:"👟",bg:"#bfdbfe"},
- {id:4,ar:"سماعة بلوتوث",en:"Bluetooth headphones",c:"electronics",p:420,d:22,e:"🎧",bg:"#bfdbfe"},
- {id:5,ar:"شاحن سريع",en:"Fast charger",c:"electronics",p:180,d:12,e:"🔌",bg:"#bbf7d0"},
- {id:6,ar:"ساعة ذكية",en:"Smartwatch",c:"electronics",p:1200,d:23,e:"⌚",bg:"#fde68a"},
- {id:7,ar:"طقم أكواب",en:"Cup set",c:"home",p:320,d:18,e:"☕",bg:"#fecaca"},
- {id:8,ar:"مصباح مكتب",en:"Desk lamp",c:"home",p:290,d:15,e:"💡",bg:"#fde68a"},
- {id:9,ar:"مخدة طبية",en:"Medical pillow",c:"home",p:210,d:10,e:"🛏️",bg:"#bfdbfe"},
- {id:10,ar:"حقيبة ظهر",en:"Backpack",c:"acc",p:480,d:20,e:"🎒",bg:"#bbf7d0"},
- {id:11,ar:"نظارة شمس",en:"Sunglasses",c:"acc",p:350,d:19,e:"🕶️",bg:"#fecaca"},
- {id:12,ar:"محفظة جلد",en:"Leather wallet",c:"acc",p:300,d:25,e:"👛",bg:"#fecaca"}
-];
+let PRODUCTS = []; // بتتحمل من /api/products
 
 const $ = id => document.getElementById(id);
 let lang = "ar";
@@ -310,7 +299,7 @@ function loadCart(){
     return clean;
   }catch(e){ return {}; }
 }
-const cart = loadCart();
+let cart = {};
 let cat = "all", term = "", lastOrderId = "", openerEl = null, sendingNow = false;
 let searchTimer = null;
 
@@ -333,7 +322,7 @@ function saveCustomer(c){
 
 function normAr(str){
   return String(str || "")
-    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[ً-ٰٟ]/g, "")
     .replace(/[إأآا]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
@@ -401,7 +390,7 @@ function renderGrid(){
     const pic = d.querySelector(".pic"); pic.style.background = p.bg; pic.prepend(p.e);
     d.querySelector(".badge").textContent = t("off")(p.d);
     d.querySelector(".pn").textContent = nm(p);
-    d.querySelector(".pc").textContent = CATS[p.c][lang];
+    d.querySelector(".pc").textContent = catLabel(p.c);
     const pr = d.querySelector(".pr"); pr.textContent = money(p.p);
     const oldPrice = Math.round(p.p / (1 - p.d/100));
     const o = document.createElement("span"); o.className = "old"; o.textContent = money(oldPrice); pr.appendChild(o);
@@ -500,10 +489,7 @@ function closeCart(){
 }
 
 function lines(){
-  return Object.keys(cart).map(id => {
-    const p = PRODUCTS.find(x => String(x.id) === String(id));
-    return {id: p.id, name: p.ar, qty: cart[id]};
-  });
+  return Object.keys(cart).map(id => ({ id, qty: cart[id] }));
 }
 
 function itemsText(){
@@ -564,22 +550,25 @@ function setMsg(m, cls){
 $("send").onclick = async () => {
   if(sendingNow) return;
   const c = customer(); if(!c) return;
-  const body = JSON.stringify({...c, lines: lines(), secret: SECRET});
+  const body = JSON.stringify({ name: c.name, phone: c.phone, address: c.address, lines: lines() });
   sendingNow = true;
   $("send").disabled = true;
   setMsg(t("sending"));
   try{
-    const res = await fetch(SCRIPT_URL, {
+    const res = await fetch("/api/order", {
       method: "POST",
-      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      headers: {"Content-Type": "application/json"},
       body
     });
-    const text = await res.text();
-    const data = JSON.parse(text);
+    const data = await res.json().catch(() => null);
+    if(res.status === 401){
+      location.href = "/login.html";
+      return;
+    }
     if(!res.ok || !data || !data.ok){
       if(data && data.error === "DUPLICATE_ORDER") setMsg(t("dup"), "err");
       else if(data && data.error === "RATE_LIMIT") setMsg(t("rate"), "err");
-      else if(data && (data.error === "PRODUCT_UNAVAILABLE" || data.error === "UNKNOWN_PRODUCT")) setMsg(t("unavail"), "err");
+      else if(data && data.error === "PRODUCT_UNAVAILABLE") setMsg(t("unavail"), "err");
       else setMsg(t("fail"), "err");
       return;
     }
@@ -629,8 +618,38 @@ $("drawer").addEventListener("touchmove", e => {
   if(e.target.closest(".db") === null) e.preventDefault();
 }, {passive:false});
 
-setLang(lang);
-loadCustomer();
+async function boot(){
+  try{
+    const r = await fetch("/api/products", {cache:"no-store"});
+    const data = await r.json();
+    PRODUCTS = (data && data.ok && data.products) || [];
+  }catch(e){
+    PRODUCTS = [];
+  }
+  cart = loadCart();
+  setLang(lang);
+  loadCustomer();
+
+  // التحقق من الجلسة + زر الخروج + رابط الأدمن
+  fetch("/api/me", {cache:"no-store"})
+    .then(r => { if(!r.ok) throw 0; return r.json(); })
+    .then(u => {
+      const b = $("logout");
+      b.hidden = false;
+      b.textContent = (lang === "ar" ? "خروج" : "Logout") + " (" + u.id + ")";
+      b.onclick = async () => {
+        try{ await fetch("/api/logout", {method:"POST"}); }catch(e){}
+        location.href = "/login.html";
+      };
+      if(u.is_admin){
+        const a = $("adminLink");
+        a.hidden = false;
+        a.onclick = () => { location.href = "/admin.html"; };
+      }
+    })
+    .catch(() => { location.href = "/login.html"; });
+}
+boot();
 </script>
 </body>
 </html>
