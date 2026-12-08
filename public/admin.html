@@ -54,6 +54,8 @@ select.st{border:1px solid var(--line);border-radius:8px;padding:5px 8px;backgro
 .empty{text-align:center;color:var(--mute);padding:24px}
 .mut{color:var(--mute)}
 .guard{display:flex;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:20px}
+/* Keep hidden elements out of the layout, including the admin guard. */
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
